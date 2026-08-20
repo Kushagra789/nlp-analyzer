@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+    <title>NLP Text Analyzer</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            color: #222;
+        }
+
+        header {
+            background: #173f5f;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        header p {
+            margin-bottom: 0;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 30px auto;
+        }
+
+        .input-box {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px #ddd;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 12px 30px;
+            background: #173f5f;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0f2d43;
+        }
+
+        #results {
+            margin-top: 25px;
+        }
+
+        .card {
+            background: white;
+            margin-bottom: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px #ddd;
+        }
+
+        .card h2 {
+            color: #173f5f;
+            margin-top: 0;
+        }
+
+        .tokens {
+            line-height: 2;
+            word-break: break-word;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #eef2f5;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            flex: 1;
+            min-width: 180px;
+            background: #eef2f5;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat h3 {
+            margin: 0;
+            font-size: 28px;
+            color: #173f5f;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<header>
+
+    <h1>Modern NLP Text Analyzer</h1>
+
+    <p>
+        Analyze text using Classical NLP and Transformer NLP
+    </p>
+
+</header>
+
+
+<div class="container">
+
+    <div class="input-box">
+
+        <h2>Enter Text</h2>
+
+        <textarea id="text">Microsoft was founded by Bill Gates and Paul Allen in 1975.</textarea>
+
+        <br>
+
+        <button onclick="analyzeText()">
+            Analyze Text
+        </button>
+
+    </div>
+
+
+    <div id="results"></div>
+
+</div>
+
+
+<script>
+
+async function analyzeText() {
+
+    const text = document.getElementById("text").value;
+
+    if (text.trim() === "") {
+
+        alert("Please enter some text.");
+
+        return;
+
+    }
+
+    document.getElementById("results").innerHTML =
+        '<div class="card loading">Analyzing text...</div>';
+
+
+    try {
+
+        const response = await fetch("/analyze", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                text: text
+            })
+
+        });
+
+
+        const data = await response.json();
+
+
+        let html = `
+
+        <div class="card">
+
+            <h2>Statistics</h2>
+
+            <div class="stats">
+
+                <div class="stat">
+                    <h3>${data.sentences.length}</h3>
+                    <p>Sentences</p>
+                </div>
+
+                <div class="stat">
+                    <h3>${data.word_count}</h3>
+                    <p>Words</p>
+                </div>
+
+                <div class="stat">
+                    <h3>${data.transformer_tokens.length}</h3>
+                    <p>Transformer Tokens</p>
+                </div>
+
+                <div class="stat">
+                    <h3>${data.entities.length}</h3>
+                    <p>Named Entities</p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Sentence Tokenization</h2>
+
+            ${data.sentences.map((sentence, index) =>
+
+                `<p><b>${index + 1}.</b> ${sentence}</p>`
+
+            ).join("")}
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Word Tokenization</h2>
+
+            <p class="tokens">
+
+                ${data.words.join(" | ")}
+
+            </p>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Stopwords</h2>
+
+            <p class="tokens">
+
+                ${data.stopwords.join(" | ")}
+
+            </p>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Punctuation</h2>
+
+            <p class="tokens">
+
+                ${data.punctuation.join(" | ")}
+
+            </p>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Lemmatization</h2>
+
+            <table>
+
+                <tr>
+                    <th>Word</th>
+                    <th>Lemma</th>
+                </tr>
+
+                ${data.lemmas.map(item => `
+
+                    <tr>
+
+                        <td>${item.word}</td>
+
+                        <td>${item.lemma}</td>
+
+                    </tr>
+
+                `).join("")}
+
+            </table>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>POS Tagging</h2>
+
+            <table>
+
+                <tr>
+                    <th>Word</th>
+                    <th>POS Tag</th>
+                </tr>
+
+                ${data.pos_tags.map(item => `
+
+                    <tr>
+
+                        <td>${item.word}</td>
+
+                        <td>${item.pos}</td>
+
+                    </tr>
+
+                `).join("")}
+
+            </table>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Named Entity Recognition</h2>
+
+            <table>
+
+                <tr>
+                    <th>Entity</th>
+                    <th>Entity Type</th>
+                </tr>
+
+                ${data.entities.map(item => `
+
+                    <tr>
+
+                        <td>${item.entity}</td>
+
+                        <td>${item.type}</td>
+
+                    </tr>
+
+                `).join("")}
+
+            </table>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Subword / Transformer Tokenization</h2>
+
+            <p class="tokens">
+
+                ${data.transformer_tokens.join(" | ")}
+
+            </p>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Transformer Token IDs</h2>
+
+            <p class="tokens">
+
+                ${data.token_ids.join(", ")}
+
+            </p>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Attention Mask</h2>
+
+            <p class="tokens">
+
+                ${data.attention_mask.join(", ")}
+
+            </p>
+
+        </div>
+
+        `;
+
+
+        document.getElementById("results").innerHTML = html;
+
+
+    } catch (error) {
+
+        document.getElementById("results").innerHTML = `
+
+            <div class="card">
+
+                <h2>Error</h2>
+
+                <p>${error}</p>
+
+            </div>
+
+        `;
+
+    }
+
+}
+
+</script>
+
+</body>
+
+</html>
